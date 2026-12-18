@@ -49,6 +49,13 @@
         <h2 id="panel-tip-heading"></h2>
         <p id="panel-tip-text"></p>
       </aside>
+      <details class="plugins">
+        <summary>Plugins <span id="plugin-count"></span></summary>
+        <p>Scripts and enabled states are saved in this browser. Enable trusted code only. Plugins can send response data to approved sites.</p>
+        <button id="add-plugin" type="button">Add plugin</button>
+        <p id="plugin-storage-error" class="error-message" role="alert"></p>
+        <ul id="plugin-list"></ul>
+      </details>
       <dialog id="help-dialog" aria-labelledby="help-title">
         <h2 id="help-title" data-message="helpTitle">Capture guide</h2>
         <ol>

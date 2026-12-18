@@ -376,3 +376,64 @@ dd {
   margin: 0.25rem 0 0;
   color: var(--muted);
 }
+
+.plugins {
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.plugins summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.plugins textarea, .plugins pre {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  max-height: 20rem;
+  overflow: auto;
+  background: var(--inset);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.plugins textarea {
+  resize: vertical;
+  font: 13px/1.5 monospace;
+}
+
+#plugin-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#plugin-list li {
+  border-top: 1px solid var(--border);
+  padding-block: 0.75rem;
+}
+
+.plugin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.plugin-actions strong {
+  flex: 1 1 10rem;
+  overflow-wrap: anywhere;
+}
+
+.plugin-actions button {
+  padding: 0.4rem 0.75rem;
+  min-height: 2rem;
+}
+
+.plugins textarea {
+  margin-top: 0.75rem;
+}

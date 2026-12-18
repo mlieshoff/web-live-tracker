@@ -1,3 +1,4 @@
+import { createPluginEditor } from "./plugins.mjs";
 import { readGrantedCaptureDirectory } from "./capture-folder.mjs";
 import { validateResearchId } from "./export.mjs";
 import { createLiveCapture } from "./live-capture.mjs";
@@ -175,6 +176,7 @@ function onStatus(snapshot) {
 }
 
 const capture = createLiveCapture({
+  runPlugins: createPluginEditor(saveCaptureReport),
   requestFinished, writeFile: saveExtensionFile, writeReport: saveCaptureReport,
   readEarlierFolder: readGrantedCaptureDirectory, readResponseContent, onStatus,
   getReportLanguage: () => language,

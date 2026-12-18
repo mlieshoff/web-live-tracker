@@ -33,3 +33,9 @@ To review a previous capture, enter its **Research ID** and select **Open captur
 ## Build the ZIP
 
 Run `sh scripts/package-extension.sh firefox` from the repository root. The command writes `dist/web-live-tracker-firefox.zip` from the committed sources and guides.
+
+## User plugins
+
+Firefox 151 can run user plugins through the bundled QuickJS WebAssembly interpreter. Open **Web Live Tracker → Plugins → Add plugin**. Review the example and its download permissions before enabling it. The Firefox extension allows WebAssembly compilation in extension pages. JavaScript eval remains blocked in those pages.
+
+For debugging, use `console.log("XXX")` inside a matching handler. After successful execution, the latest messages appear below the editor followed by the JSON return value. The extension console also receives the messages. The inspected website’s Console is separate. Firefox retains up to 20 messages of 1,024 characters per execution. Avoid logging sensitive data.
