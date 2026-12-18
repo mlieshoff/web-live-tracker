@@ -10,3 +10,11 @@ Web Live Tracker ist eine Browser-Erweiterung für Chrome und Firefox auf dem Co
 Die ZIP-Dateien für Chrome und Firefox findest du im Bereich **Releases** des GitHub-Repositorys. Dort stehen auch die Titel der zugehörigen Story und Aufgaben.
 
 [English](README.md)
+
+## Eigene Plugins
+
+Öffne **Plugins → Add plugin** im DevTools-Panel. Jeder Editor enthält ein Beispiel. Prüfe den Code und wähle **Review permissions** und **Approve and enable**. Aktiviere nur vertrauenswürdige Skripte. Sie können passende Antworten lesen und Daten an erlaubte Ziele senden. Zum Bearbeiten zuerst **Disable** wählen. Beim Schließen des Panels gehen Skripte, Ergebnisse und Freigaben verloren. Plugins benötigen Firefox 154 oder neuer oder Chrome.
+
+Das Beispiel verarbeitet JSON von URLs mit der Endung `/api/documents`. Bei `{"documents":[{"title":"Guide","url":"/guide.pdf"}]}` zeigt es den Titel an und speichert die PDF im Unterordner `plugins/` der Aufzeichnung.
+
+Pro Ausführung gelten drei Sekunden und maximal zehn Links. HTTPS-Ziele desselben Ursprungs sind enthalten. Weitere HTTPS-Ursprünge oder `["*"]` für alle HTTPS-Ziele stehen in `permissions.downloads`. Der Tracker fragt während des Downloads nicht erneut nach. Weiterleitungen und Anmeldedaten sind ausgeschlossen. Der Server muss CORS erlauben. Das Panel für laufende Downloads geöffnet lassen.
