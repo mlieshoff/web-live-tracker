@@ -1,5 +1,9 @@
 {
   "manifest_version": 3,
+  "sandbox": { "pages": ["shared/plugin-sandbox.html"] },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self' blob:; worker-src blob:; connect-src 'none'"
+  },
   "name": "Web Live Tracker",
   "version": "0.4.4",
   "description": "Capture request metadata from the Chrome tab you inspect.",
