@@ -479,3 +479,23 @@ test("a stopped capture and a rebuilt report use the language selected at each s
 
   assert.deepEqual([stopped.language, rebuilt.language, reports], ["de", "en", ["de", "en"]]);
 });
+
+test("plugins receive captured bodies with sanitized metadata and a fresh download set per capture", async () => {
+  const event = networkEvent();
+  const calls = [];
+  const capture = createLiveCapture({
+    requestFinished: event, readResponseContent, onStatus() {}, writeFile() {},
+    runPlugins: (...args) => calls.push(args),
+  });
+  const date = new Date(Date.now() + 1000);
+  for (const id of ["first", "second"]) {
+    capture.start(id);
+    event.emit(entry("data.json?private=hidden", date, "{}"));
+    await capture.stop();
+  }
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0][0].metadata.url, "https://example.test/data.json");
+  assert.equal(calls[0][0].response.data, "{}");
+  assert.match(calls[0][1], /^web-live-tracker\/first\//);
+  assert.notEqual(calls[0][2], calls[1][2]);
+});

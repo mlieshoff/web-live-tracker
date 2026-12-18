@@ -66,3 +66,119 @@ export async function saveLinks(links, request, grants, folder, seen, signal, sa
     }
   }
 }
+
+export const example = `export default {
+  name: "Document links",
+  permissions: { downloads: ["https://cdn.example.com"] },
+  trigger(request) {
+    return request.url.endsWith("/api/documents")
+      && request.mimeType.includes("json");
+  },
+  async execute(request, api) {
+    const { documents } = JSON.parse(request.responseText);
+    for (const document of documents) {
+      await api.download(document.url);
+    }
+    return documents.map(document => document.title);
+  }
+};`;
+
+export function createPluginEditor(save, evaluate = evaluatePlugin) {
+  const enabled = new Set();
+  const add = document.querySelector("#add-plugin");
+  add.addEventListener("click", () => {
+    const row = document.createElement("section");
+    const editor = document.createElement("textarea");
+    editor.value = example;
+    editor.rows = 14;
+    editor.spellcheck = false;
+    editor.setAttribute("aria-label", "Plugin JavaScript");
+    const toggle = document.createElement("button");
+    const remove = document.createElement("button");
+    const output = document.createElement("pre");
+    toggle.type = remove.type = "button";
+    toggle.textContent = "Review permissions";
+    remove.textContent = "Delete";
+    row.append(editor, toggle, remove, output);
+    document.querySelector("#plugin-list").append(row);
+    let plugin;
+    let approvedSource;
+    let approvedGrants;
+
+    function disable() {
+      if (plugin) {
+        enabled.delete(plugin);
+        plugin.controller.abort();
+        plugin = undefined;
+      }
+      editor.readOnly = false;
+      toggle.disabled = false;
+      toggle.textContent = "Review permissions";
+      output.textContent = "Disabled";
+    }
+
+    editor.oninput = disable;
+    remove.onclick = () => {
+      disable();
+      row.remove();
+    };
+    toggle.onclick = async () => {
+      if (enabled.has(plugin)) {
+        disable();
+        return;
+      }
+      if (!plugin) {
+        const source = editor.value;
+        const controller = new AbortController();
+        const draft = { source, controller, output };
+        plugin = draft;
+        toggle.disabled = true;
+        try {
+          const info = await evaluate(source);
+          if (controller.signal.aborted) return;
+          draft.grants = validateGrants(info.downloads);
+          draft.name = info.name;
+          toggle.disabled = false;
+          if (source !== approvedSource || [...draft.grants].some((origin) => !approvedGrants.has(origin))) {
+            const extra = draft.grants.has("*") ? "ALL HTTPS sites" : [...draft.grants].join(", ");
+            output.textContent = `${info.name}\nRead captured URLs and matching bodies. Automatic HTTPS downloads to each request’s origin${extra ? " and " + extra : ""}.`;
+            toggle.textContent = "Approve and enable";
+            return;
+          }
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          disable();
+          output.textContent = error.message.startsWith("Plugin sandbox") ? error.message :
+            "Check syntax, name, trigger, execute and HTTPS origin permissions.";
+          return;
+        }
+      }
+      approvedSource = plugin.source;
+      approvedGrants = plugin.grants;
+      enabled.add(plugin);
+      editor.readOnly = true;
+      toggle.textContent = "Disable";
+      output.textContent = `${plugin.name} enabled`;
+    };
+  });
+
+  return (exchange, folder, seen) => {
+    const { url, method, status, mediaType } = exchange.metadata;
+    const request = { url, method, status, mimeType: mediaType ?? "", filename: url.split("/").pop() };
+    for (const plugin of enabled) {
+      const { source, controller, grants, output } = plugin;
+      const { signal } = controller;
+      plugin.queue = (plugin.queue ?? Promise.resolve()).then(async () => {
+        if (signal.aborted) return;
+        const body = exchange.response.data;
+        const text = body instanceof Uint8Array ? new TextDecoder().decode(body) : body;
+        const result = await evaluate(source, request, text);
+        if (signal.aborted || result.skipped) return;
+        output.textContent = result.output;
+        await saveLinks(result.links, request, grants, folder, seen, signal, save);
+      }).catch(() => {
+        if (!signal.aborted) output.textContent = "Plugin failed. Check response, permissions, timeout or CORS.";
+      });
+    }
+  };
+}

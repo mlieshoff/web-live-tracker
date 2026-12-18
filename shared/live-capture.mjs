@@ -8,12 +8,13 @@ import { createSvgPreviewReader } from "./svg-preview.mjs";
 
 const errorHistoryLimit = 30;
 
-export function createLiveCapture({ requestFinished, writeFile, writeReport, readEarlierFolder, readResponseContent, onStatus, getReportLanguage = () => "en", now = Date.now }) {
+export function createLiveCapture({ requestFinished, runPlugins, writeFile, writeReport, readEarlierFolder, readResponseContent, onStatus, getReportLanguage = () => "en", now = Date.now }) {
   let researchId;
   let active = false;
   let startedAt;
   let records;
   let responseFiles;
+  let pluginDownloads;
   let readSvgPreview;
   let report;
   let lastCapture;
@@ -50,6 +51,7 @@ export function createLiveCapture({ requestFinished, writeFile, writeReport, rea
           throw new Error("Payload unavailable");
         }
         exchange.response = await retryUnavailableMedia(retry, exchange.response);
+        runPlugins?.(exchange, exportFolder(id, date), pluginDownloads);
         const result = await exportPayloads(writeFile, id, [exchange], date, responseFiles, readSvgPreview);
         saved += result.saved;
         if (writeReport) records.push(...result.records);
@@ -126,6 +128,7 @@ export function createLiveCapture({ requestFinished, writeFile, writeReport, rea
       startedAt = new Date(now());
       records = [];
       responseFiles = new Map();
+      pluginDownloads = new Set();
       readSvgPreview = createSvgPreviewReader();
       report = undefined;
       captured = 0;

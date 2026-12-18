@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { saveLinks, validateGrants } from "../shared/plugins.mjs";
+import { createPluginEditor, example, saveLinks, validateGrants } from "../shared/plugins.mjs";
 
 const request = { url: "https://example.org/api/items" };
 
@@ -32,4 +32,46 @@ test("automatic downloads omit credentials, refuse redirects and deduplicate wit
   await saveLinks(["/one.pdf", "https://cdn.test/two.pdf"], ...args);
   await saveLinks(["/one.pdf#page"], ...args);
   assert.deepEqual(files, ["research/plugins/file-one.pdf", "research/plugins/file-two.pdf"]);
+});
+
+test("the bundled example matches document JSON and queues its file links", async () => {
+  const { default: plugin } = await import(`data:text/javascript,${encodeURIComponent(example)}`);
+  assert.equal(plugin.trigger(request), false);
+  assert.equal(plugin.trigger({ url: "https://example.org/api/documents", mimeType: "application/json" }), true);
+  const links = [];
+  const responseText = JSON.stringify({ documents: [{ title: "Guide", url: "/guide.pdf" }] });
+  assert.deepEqual(await plugin.execute({ responseText }, { download: (url) => links.push(url) }), ["Guide"]);
+  assert.deepEqual(links, ["/guide.pdf"]);
+  await assert.rejects(plugin.execute({ responseText: "{" }, {}), SyntaxError);
+});
+
+test("approval is reused only while source and permissions stay within the grant", async (t) => {
+  const add = new EventTarget();
+  let controls;
+  globalThis.document = {
+    querySelector: (id) => id === "#add-plugin" ? add : { append() {} },
+    createElement: () => ({ setAttribute() {}, append(...children) { controls = children; } }),
+  };
+  t.after(() => { delete globalThis.document; });
+  let downloads = [];
+  const run = createPluginEditor(null, async () => ({ name: "test", downloads }));
+  add.dispatchEvent(new Event("click"));
+  const [editor, toggle, , output] = controls;
+  await toggle.onclick();
+  assert.equal(toggle.textContent, "Approve and enable");
+  await toggle.onclick();
+  assert.equal(editor.readOnly, true);
+  await toggle.onclick();
+  await toggle.onclick();
+  assert.equal(output.textContent, "test enabled");
+  await toggle.onclick();
+  downloads = ["*"];
+  await toggle.onclick();
+  assert.match(output.textContent, /ALL HTTPS/);
+  assert.equal(toggle.textContent, "Approve and enable");
+  editor.value += " ";
+  editor.oninput();
+  await toggle.onclick();
+  assert.equal(toggle.textContent, "Approve and enable");
+  assert.equal(typeof run, "function");
 });
