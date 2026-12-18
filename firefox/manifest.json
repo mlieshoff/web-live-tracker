@@ -1,8 +1,7 @@
 {
   "manifest_version": 3,
-  "sandbox": { "pages": ["shared/plugin-sandbox.html"] },
   "content_security_policy": {
-    "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self' blob:; worker-src blob:; connect-src 'none'"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"
   },
   "name": "Web Live Tracker",
   "version": "0.5.0",

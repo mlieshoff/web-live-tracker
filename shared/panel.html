@@ -21,6 +21,12 @@
         </select>
         <button id="open-help" data-tooltip="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
+      <details class="plugins">
+        <summary>Plugins</summary>
+        <p>Session only. Enable trusted code only. Plugins can send response data to approved sites.</p>
+        <button id="add-plugin" type="button">Add plugin</button>
+        <div id="plugin-list"></div>
+      </details>
       <form id="capture-form" class="capture-form" novalidate>
         <label for="research-id" data-message="researchId">Research ID</label>
         <input id="research-id" data-tooltip="researchId" type="text" maxlength="64" autocomplete="off"
@@ -49,12 +55,6 @@
         <h2 id="panel-tip-heading"></h2>
         <p id="panel-tip-text"></p>
       </aside>
-      <details class="plugins">
-        <summary>Plugins</summary>
-        <p>Session only. Enable trusted code only. Plugins can send response data to approved sites.</p>
-        <button id="add-plugin" type="button">Add plugin</button>
-        <div id="plugin-list"></div>
-      </details>
       <dialog id="help-dialog" aria-labelledby="help-title">
         <h2 id="help-title" data-message="helpTitle">Capture guide</h2>
         <ol>

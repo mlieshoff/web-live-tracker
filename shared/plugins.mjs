@@ -1,4 +1,21 @@
+function evaluateInWorker(data) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./plugin-worker.mjs", import.meta.url), { type: "module" });
+    const timer = setTimeout(() => finish({ error: "Plugin timed out." }), 3000);
+    function finish(result) {
+      clearTimeout(timer);
+      worker.terminate();
+      if (result.error) reject(new Error(result.error));
+      else resolve(result);
+    }
+    worker.onmessage = ({ data }) => finish(data);
+    worker.onerror = () => finish({ error: "Plugin worker unavailable." });
+    worker.postMessage(data);
+  });
+}
+
 export function evaluatePlugin(source, request, responseText) {
+  if (location.protocol === "moz-extension:") return evaluateInWorker({ source, request, responseText });
   return new Promise((resolve, reject) => {
     const frame = document.createElement("iframe");
     const channel = new MessageChannel();

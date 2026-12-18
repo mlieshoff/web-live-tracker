@@ -19,7 +19,7 @@ With Node.js available, run `sh scripts/package-extension.sh chrome` or `sh scri
 
 ## User plugins
 
-In the DevTools panel, open **Plugins → Add plugin**. Each editor starts with a working example. Edit the script, choose **Review permissions**, then **Approve and enable**. Only enable code you trust. It can read matching response bodies and send data to approved sites. Disable a script to edit it. Closing the panel clears scripts, results and approvals. Firefox requires version 154 or later for plugins.
+In the DevTools panel, open **Plugins → Add plugin**. Each editor starts with a working example. Edit the script, choose **Review permissions**, then **Approve and enable**. Only enable code you trust. It can read matching response bodies and send data to approved sites. Disable a script to edit it. Closing the panel clears scripts, results and approvals. Firefox 151 and later use a bundled QuickJS WebAssembly interpreter in a dedicated worker. Chrome uses an isolated sandbox page.
 
 The example matches JSON from URLs ending in `/api/documents`. Try a response like this on a server you control.
 

@@ -43,7 +43,7 @@ async function run({ data: { source, request }, ports: [port] }) {
 window.onmessage = ({ source, data, ports: [reply] }) => {
   if (source !== parent || !reply) return;
   if (self.origin !== "null") {
-    reply.postMessage({ error: "Plugin sandbox unavailable. Firefox requires version 154 or later." });
+    reply.postMessage({ error: "Plugin sandbox unavailable." });
     return;
   }
   const script = URL.createObjectURL(new Blob([data.source], { type: "text/javascript" }));
