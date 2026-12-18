@@ -191,7 +191,11 @@ export function createPluginEditor(save, evaluate = evaluatePlugin) {
         const text = body instanceof Uint8Array ? new TextDecoder().decode(body) : body;
         const result = await evaluate(source, request, text);
         if (signal.aborted || result.skipped) return;
-        output.textContent = result.output;
+        const logs = Array.isArray(result.logs)
+          ? result.logs.slice(0, 20).filter((line) => typeof line === "string").map((line) => line.slice(0, 1024))
+          : [];
+        for (const line of logs) console.log("[Web Live Tracker plugin]", line);
+        output.textContent = [...logs, result.output].join("\n");
         await saveLinks(result.links, request, grants, folder, seen, signal, save);
       }).catch(() => {
         if (!signal.aborted) output.textContent = "Plugin failed. Check response, permissions, timeout or CORS.";

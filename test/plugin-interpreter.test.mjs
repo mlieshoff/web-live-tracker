@@ -33,3 +33,34 @@ test("Firefox plugins cannot access extension globals, network APIs or host modu
   assert.deepEqual(JSON.parse(result.output), Array(4).fill("undefined"));
   await assert.rejects(interpret(wasm, { source: 'import "external";' + source }));
 });
+
+test("Firefox console.log preserves the app.js handler return value and skips other requests", async () => {
+  const source = `export default {
+    name: "Document links",
+    permissions: { downloads: ["https://cdn.example.com"] },
+    trigger(request) {
+      return request.url.endsWith("app.js");
+    },
+    async execute(request, api) {
+      console.log("XXX");
+      return "xxx";
+    }
+  };`;
+  const input = { source, request: { url: "https://example.org/app.js" }, responseText: "" };
+  assert.deepEqual(await interpret(wasm, input), { links: [], logs: ["XXX"], output: '"xxx"' });
+  assert.deepEqual(await interpret(wasm, { ...input, request }), { skipped: true });
+});
+
+test("Firefox bounds explicit plugin logs and formats multiple arguments", async () => {
+  const source = `export default {
+    name: "Logs", trigger() { return true; },
+    execute() {
+      console.log("count", { total: 3 });
+      for (let i = 0; i < 50; i++) console.log("x".repeat(2000));
+    }
+  };`;
+  const { logs } = await interpret(wasm, { source, request, responseText: "" });
+  assert.equal(logs.length, 20);
+  assert.equal(logs[0], 'count {"total":3}');
+  assert.equal(logs[1].length, 1024);
+});
