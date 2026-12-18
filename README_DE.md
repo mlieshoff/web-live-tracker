@@ -13,7 +13,7 @@ Die ZIP-Dateien für Chrome und Firefox findest du im Bereich **Releases** des G
 
 ## Eigene Plugins
 
-Öffne **Plugins → Add plugin** im DevTools-Panel. Jeder Editor enthält ein Beispiel. Prüfe den Code und wähle **Review permissions** und **Approve and enable**. Aktiviere nur vertrauenswürdige Skripte. Sie können passende Antworten lesen und Daten an erlaubte Ziele senden. Zum Bearbeiten zuerst **Disable** wählen. Beim Schließen des Panels gehen Skripte, Ergebnisse und Freigaben verloren. Ab Firefox 151 laufen Plugins über QuickJS in einem separaten Worker. Chrome verwendet eine isolierte Sandbox.
+Öffne **Plugins → Add plugin** im DevTools-Panel. Jeder Editor enthält ein Beispiel. Prüfe den Code und wähle **Review permissions** und **Approve and enable**. Aktiviere nur vertrauenswürdige Skripte. Sie können passende Antworten lesen und Daten an erlaubte Ziele senden. Zum Bearbeiten zuerst **Disable** wählen. Skripte, Freigaben und Aktivierungsstatus werden im Browserprofil gespeichert. Änderungen am Code löschen die Freigabe. Ergebnisse und Protokolle werden nicht gespeichert. Ab Firefox 151 laufen Plugins über QuickJS in einem separaten Worker. Chrome verwendet eine isolierte Sandbox.
 
 Das Beispiel verarbeitet JSON von URLs mit der Endung `/api/documents`. Bei `{"documents":[{"title":"Guide","url":"/guide.pdf"}]}` zeigt es den Titel an und speichert die PDF im Unterordner `plugins/` der Aufzeichnung.
 

@@ -405,3 +405,35 @@ dd {
   resize: vertical;
   font: 13px/1.5 monospace;
 }
+
+#plugin-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#plugin-list li {
+  border-top: 1px solid var(--border);
+  padding-block: 0.75rem;
+}
+
+.plugin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.plugin-actions strong {
+  flex: 1 1 10rem;
+  overflow-wrap: anywhere;
+}
+
+.plugin-actions button {
+  padding: 0.4rem 0.75rem;
+  min-height: 2rem;
+}
+
+.plugins textarea {
+  margin-top: 0.75rem;
+}

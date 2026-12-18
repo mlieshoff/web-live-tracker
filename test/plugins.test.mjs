@@ -46,17 +46,11 @@ test("the bundled example matches document JSON and queues its file links", asyn
 });
 
 test("approval is reused only while source and permissions stay within the grant", async (t) => {
-  const add = new EventTarget();
-  let controls;
-  globalThis.document = {
-    querySelector: (id) => id === "#add-plugin" ? add : { append() {} },
-    createElement: () => ({ setAttribute() {}, append(...children) { controls = children; } }),
-  };
-  t.after(() => { delete globalThis.document; });
+  const storage = pluginStorage();
   let downloads = [];
-  const run = createPluginEditor(null, async () => ({ name: "test", downloads }));
-  add.dispatchEvent(new Event("click"));
-  const [editor, toggle, , output] = controls;
+  const { add, rows, run } = openEditor(t, storage, async () => ({ name: "test", downloads }));
+  add();
+  const { editor, toggle, output } = rows[0];
   await toggle.onclick();
   assert.equal(toggle.textContent, "Approve and enable");
   await toggle.onclick();
@@ -74,4 +68,89 @@ test("approval is reused only while source and permissions stay within the grant
   await toggle.onclick();
   assert.equal(toggle.textContent, "Approve and enable");
   assert.equal(typeof run, "function");
+});
+
+function pluginStorage() {
+  const values = new Map();
+  return {
+    get length() { return values.size; },
+    key: (index) => [...values.keys()][index],
+    getItem: (key) => values.get(key),
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  };
+}
+
+function openEditor(t, storage, evaluate) {
+  const add = new EventTarget();
+  const rows = [];
+  const error = {};
+  const list = {
+    append(row) {
+      const [actions, editor, output] = row.children;
+      const [title, toggle, edit, remove] = actions.children;
+      rows.push({ title, toggle, edit, remove, editor, output });
+    },
+  };
+  globalThis.document = {
+    querySelector: (id) => ({ "#add-plugin": add, "#plugin-list": list, "#plugin-storage-error": error })[id],
+    createElement: () => ({ setAttribute() {}, append(...children) { this.children = children; }, remove() {} }),
+  };
+  t.after(() => { delete globalThis.document; });
+  const run = createPluginEditor(null, evaluate, storage);
+  return { rows, error, run, add: () => add.dispatchEvent(new Event("click")) };
+}
+
+test("multiple saved plugins restore independent approvals and enabled states without storing results", async (t) => {
+  const storage = pluginStorage();
+  const executed = [];
+  const done = Promise.withResolvers();
+  const evaluate = async (source, request) => {
+    if (!request) return { name: source, downloads: [] };
+    executed.push(source);
+    done.resolve();
+    return { output: "private result", links: [] };
+  };
+  const first = openEditor(t, storage, evaluate);
+  for (const name of ["Alpha", "Beta"]) {
+    first.add();
+    const { editor, toggle } = first.rows.at(-1);
+    editor.value = name;
+    editor.oninput();
+    await toggle.onclick();
+    await toggle.onclick();
+  }
+  await first.rows[1].toggle.onclick();
+  const restored = openEditor(t, storage, evaluate);
+  const alpha = restored.rows.find((row) => row.title.textContent === "Alpha");
+  const beta = restored.rows.find((row) => row.title.textContent === "Beta");
+  assert.equal(alpha.toggle.textContent, "Disable");
+  assert.equal(beta.toggle.textContent, "Enable");
+  assert.equal(alpha.editor.hidden, true);
+  alpha.edit.onclick();
+  assert.equal(alpha.editor.hidden, false);
+  restored.run({ metadata: request, response: { data: "private response" } }, "test", new Set());
+  await done.promise;
+  assert.deepEqual(executed, ["Alpha"]);
+  assert.doesNotMatch(storage.getItem(storage.key(0)), /private/);
+  await alpha.toggle.onclick();
+  alpha.editor.value = "Changed";
+  alpha.editor.oninput();
+  beta.remove.onclick();
+  const final = openEditor(t, storage, evaluate);
+  assert.equal(final.rows.length, 1);
+  assert.equal(final.rows[0].editor.value, "Changed");
+  assert.equal(final.rows[0].toggle.textContent, "Review permissions");
+});
+
+test("corrupt records are preserved and storage failures are reported", (t) => {
+  const storage = pluginStorage();
+  storage.setItem("web-live-tracker.plugin.v1.invalid", "{");
+  storage.setItem = () => { throw new Error("Quota exceeded"); };
+  const panel = openEditor(t, storage);
+  assert.match(panel.error.textContent, /could not be loaded/);
+  assert.equal(panel.rows.length, 0);
+  panel.add();
+  assert.match(panel.error.textContent, /could not be saved/);
+  assert.equal(storage.length, 1);
 });

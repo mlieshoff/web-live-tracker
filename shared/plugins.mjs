@@ -100,27 +100,56 @@ export const example = `export default {
   }
 };`;
 
-export function createPluginEditor(save, evaluate = evaluatePlugin) {
+const pluginPrefix = "web-live-tracker.plugin.v1.";
+
+export function createPluginEditor(save, evaluate = evaluatePlugin, storage = globalThis.localStorage) {
   const enabled = new Set();
-  const add = document.querySelector("#add-plugin");
-  add.addEventListener("click", () => {
-    const row = document.createElement("section");
+  const rows = new Map();
+  const list = document.querySelector("#plugin-list");
+  const error = document.querySelector("#plugin-storage-error");
+
+  function showCount() {
+    const count = document.querySelector("#plugin-count");
+    if (count) count.textContent = rows.size ? `(${enabled.size} of ${rows.size} enabled)` : "";
+  }
+
+  function persist(key, record) {
+    try {
+      if (record) storage.setItem(key, JSON.stringify(record));
+      else storage.removeItem(key);
+      error.textContent = "";
+      return true;
+    } catch {
+      error.textContent = "Plugin changes could not be saved. Check browser storage before closing this panel.";
+      return false;
+    }
+  }
+
+  function addRow(key, record, editing = false) {
+    const row = document.createElement("li");
+    const actions = document.createElement("div");
+    actions.className = "plugin-actions";
+    const title = document.createElement("strong");
     const editor = document.createElement("textarea");
-    editor.value = example;
+    editor.value = record.source;
     editor.rows = 14;
     editor.spellcheck = false;
     editor.setAttribute("aria-label", "Plugin JavaScript");
     const toggle = document.createElement("button");
+    const edit = document.createElement("button");
     const remove = document.createElement("button");
     const output = document.createElement("pre");
-    toggle.type = remove.type = "button";
-    toggle.textContent = "Review permissions";
+    toggle.type = edit.type = remove.type = "button";
     remove.textContent = "Delete";
-    row.append(editor, toggle, remove, output);
-    document.querySelector("#plugin-list").append(row);
+    actions.append(title, toggle, edit, remove);
+    row.append(actions, editor, output);
+    list.append(row);
     let plugin;
-    let approvedSource;
-    let approvedGrants;
+
+    function showEditor(open) {
+      editor.hidden = !open;
+      edit.textContent = open ? "Hide code" : "Show code";
+    }
 
     function disable() {
       if (plugin) {
@@ -128,55 +157,130 @@ export function createPluginEditor(save, evaluate = evaluatePlugin) {
         plugin.controller.abort();
         plugin = undefined;
       }
+      record.enabled = false;
+      title.textContent = record.name;
       editor.readOnly = false;
       toggle.disabled = false;
-      toggle.textContent = "Review permissions";
+      toggle.textContent = record.downloads ? "Enable" : "Review permissions";
       output.textContent = "Disabled";
+      showCount();
     }
 
-    editor.oninput = disable;
-    remove.onclick = () => {
+    function enable(grants) {
+      plugin = { source: record.source, grants, output, controller: new AbortController() };
+      record.enabled = true;
+      enabled.add(plugin);
+      showCount();
+      editor.readOnly = true;
+      toggle.textContent = "Disable";
+      output.textContent = `${record.name} enabled`;
+    }
+
+    function dispose() {
       disable();
+      rows.delete(key);
+      showCount();
       row.remove();
+    }
+
+    rows.set(key, dispose);
+    showEditor(editing);
+    if (record.enabled) {
+      title.textContent = record.name;
+      enable(validateGrants(record.downloads));
+    } else {
+      disable();
+    }
+    edit.onclick = () => showEditor(editor.hidden);
+    editor.oninput = () => {
+      record.source = editor.value;
+      record.downloads = null;
+      disable();
+      persist(key, record);
+    };
+    remove.onclick = () => {
+      if (persist(key, null)) dispose();
     };
     toggle.onclick = async () => {
       if (enabled.has(plugin)) {
         disable();
+        persist(key, record);
         return;
       }
       if (!plugin) {
-        const source = editor.value;
         const controller = new AbortController();
-        const draft = { source, controller, output };
+        const draft = { controller };
         plugin = draft;
         toggle.disabled = true;
         try {
-          const info = await evaluate(source);
+          const info = await evaluate(record.source);
           if (controller.signal.aborted) return;
           draft.grants = validateGrants(info.downloads);
-          draft.name = info.name;
+          record.name = info.name;
+          title.textContent = info.name;
           toggle.disabled = false;
-          if (source !== approvedSource || [...draft.grants].some((origin) => !approvedGrants.has(origin))) {
+          if (!record.downloads || [...draft.grants].some((origin) => !record.downloads.includes(origin))) {
+            record.downloads = null;
+            persist(key, record);
             const extra = draft.grants.has("*") ? "ALL HTTPS sites" : [...draft.grants].join(", ");
             output.textContent = `${info.name}\nRead captured URLs and matching bodies. Automatic HTTPS downloads to each request’s origin${extra ? " and " + extra : ""}.`;
             toggle.textContent = "Approve and enable";
             return;
           }
-        } catch (error) {
+        } catch {
           if (controller.signal.aborted) return;
           disable();
-          output.textContent = error.message.startsWith("Plugin sandbox") ? error.message :
-            "Check syntax, name, trigger, execute and HTTPS origin permissions.";
+          output.textContent = "Check syntax, name, trigger, execute and HTTPS origin permissions.";
           return;
         }
       }
-      approvedSource = plugin.source;
-      approvedGrants = plugin.grants;
-      enabled.add(plugin);
-      editor.readOnly = true;
-      toggle.textContent = "Disable";
-      output.textContent = `${plugin.name} enabled`;
+      record.downloads = [...plugin.grants];
+      enable(plugin.grants);
+      persist(key, record);
     };
+  }
+
+  function restore(key, value) {
+    rows.get(key)?.();
+    if (value === null) return;
+    try {
+      const record = JSON.parse(value);
+      if (typeof record.name !== "string" || typeof record.source !== "string" ||
+          typeof record.enabled !== "boolean" || (record.enabled && !record.downloads)) {
+        throw new Error("Invalid plugin");
+      }
+      if (record.downloads !== null) validateGrants(record.downloads);
+      addRow(key, record);
+    } catch {
+      error.textContent = "A stored plugin could not be loaded. Its saved data was left unchanged.";
+    }
+  }
+
+  try {
+    const keys = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (key?.startsWith(pluginPrefix)) keys.push(key);
+    }
+    for (const key of keys.sort()) restore(key, storage.getItem(key));
+  } catch {
+    error.textContent = "Plugin storage unavailable.";
+  }
+
+  globalThis.addEventListener?.("storage", ({ key, newValue, storageArea }) => {
+    if (storageArea !== storage) return;
+    if (key === null) {
+      for (const dispose of rows.values()) dispose();
+    } else if (key.startsWith(pluginPrefix)) {
+      restore(key, newValue);
+    }
+  });
+
+  document.querySelector("#add-plugin").addEventListener("click", () => {
+    const key = pluginPrefix + Date.now() + "." + crypto.randomUUID();
+    const record = { name: `Plugin ${rows.size + 1}`, source: example, downloads: null, enabled: false };
+    addRow(key, record, true);
+    persist(key, record);
   });
 
   return (exchange, folder, seen) => {

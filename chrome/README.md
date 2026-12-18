@@ -80,4 +80,4 @@ The command writes `dist/web-live-tracker-chrome.zip` from the committed sources
 
 ## Find Plugins
 
-Open DevTools on a normal web page after loading the extracted extension. Select **Web Live Tracker** from the tab bar or the **»** overflow menu. Expand **Plugins** above the research ID and choose **Add plugin**. If the panel is missing, verify that the extension card shows version 0.5.0 or later, reload the extension and close and reopen DevTools.
+Open DevTools on a normal web page after loading the extracted extension. Select **Web Live Tracker** from the tab bar or the **»** overflow menu. Expand **Plugins** below the capture area and choose **Add plugin**. If the panel is missing, verify that the extension card shows version 0.5.0 or later, reload the extension and close and reopen DevTools.
